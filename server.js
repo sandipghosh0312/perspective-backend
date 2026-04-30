@@ -2,10 +2,24 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
-dotenv.config({ path: ".env.local" });
+dotenv.config();
+
+const PORT = process.env.PORT || 5000;
+
+if (!process.env.GEMINI_API_KEY) {
+  console.error("Missing GEMINI_API_KEY");
+}
 
 const app = express();
-app.use(cors());
+
+app.use(cors({
+  origin: [
+    "https://perspectiveapp.vercel.app",
+    "http://localhost:3000"
+  ],
+  credentials: true
+}));
+
 app.use(express.json());
 
 const MODELS = [
@@ -113,6 +127,12 @@ app.post("/api/ask", async (req, res) => {
   try {
     const { prompt } = req.body;
 
+    if (!prompt || !prompt.trim()) {
+      return res.status(400).json({
+        summary: "Prompt required"
+      });
+    }
+
     const finalPrompt = `You are Perspective AI, an impartial reasoning engine designed to reduce bias, challenge echo chambers, and help users think more clearly.
 
 Your mission:
@@ -197,8 +217,6 @@ ${prompt}
 
     const data = await generate(finalPrompt);
 
-    console.log("FULL GEMINI RESPONSE:", JSON.stringify(data, null, 2));
-
 
     const text =
       data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -232,6 +250,6 @@ ${prompt}
   }
 });
 
-app.listen(5000, () => {
-  console.log("Server running on http://localhost:5000");
+app.listen(PORT, () => {
+  console.log(`Server running on ${PORT}`);
 });
